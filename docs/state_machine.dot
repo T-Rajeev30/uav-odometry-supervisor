@@ -1,0 +1,11 @@
+digraph S {
+  rankdir=LR; fontname="Helvetica"; nodesep=1.0; ranksep=1.9;
+  node [shape=box, style="rounded,filled", fontname="Helvetica-Bold", fontsize=14, width=1.7, height=0.8];
+  edge [fontname="Helvetica", fontsize=11, color="#444444"];
+  INITIALIZING [fillcolor="#e4e4e4"]; TRACKING [fillcolor="#cfe9d1"]; DEGRADED [fillcolor="#fbe3b5"]; LOST [fillcolor="#f3c1bd"];
+  INITIALIZING -> TRACKING [label="imu_1, imu_2, baro, lidar,\nboth odometries HEALTHY for 2 s"];
+  TRACKING -> DEGRADED [label="any source loses trust,\nor a shock is under review"];
+  DEGRADED -> TRACKING [label="everything trusted for 3 s"];
+  DEGRADED -> LOST [label="local odometry untrusted for 2 s\n(gated_odometry is already off)"];
+  LOST -> DEGRADED [label="local odometry trusted for 1 s\n(after its own 3 s probation)"];
+}

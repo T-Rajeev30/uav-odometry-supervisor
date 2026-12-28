@@ -1,0 +1,26 @@
+digraph A {
+  rankdir=LR; fontname="Helvetica"; nodesep=0.22; ranksep=0.55;
+  node [shape=box, style="rounded,filled", fillcolor=white, fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  subgraph cluster_in { label="Inputs (asynchronous)"; color="#bbbbbb"; node [fillcolor="#eeeeee"];
+    i1 [label="/sensor/imu_1  300 Hz"]; i2 [label="/sensor/imu_2  50 Hz"]; ba [label="/sensor/baro  4.5 Hz"];
+    li [label="/sensor/lidar  190 Hz"]; lo [label="/odometry/local  10 Hz"]; en [label="/odometry/enu  50 Hz"]; gp [label="/degraded/fix  0.7 Hz"]; }
+  subgraph cluster_h { label="A. Health and diagnostics"; color="#4a7ebb"; node [fillcolor="#dce8f7"];
+    im [label="ImuMonitor ×2\nplausibility, frozen, shock\nintegrates accel → Δv"]; bm [label="BaroMonitor\nISA match, jump, climb"];
+    lm [label="LidarMonitor\nmissing echo vs height, terrain"]; om [label="OdometryMonitor ×2\nstep vs twist, Δv vs IMU"];
+    op [label="OdometryPair\nlocal vs ENU velocity,\nwho is wrong, re-entry point"]; gm [label="GpsMonitor\ndisplacement innovation"];
+    hm [label="HeadingMonitor\n3-way yaw vote"]; cm [label="CalibrationMonitor\nshock + lasting tilt, gyro bias"]; }
+  subgraph cluster_t { label="B. Gated trust"; color="#c98a1b"; node [fillcolor="#fbeed5"];
+    la [label="HealthLatch, one per stream\nlevel + trusted flag"]; cv [label="CovarianceModel\nresiduals + trust → variance"]; ga [label="Gates\nodometry, GPS"]; }
+  subgraph cluster_r { label="C. Resumption and stability"; color="#4f9a56"; node [fillcolor="#dff1e0"];
+    fs [label="TrackingStateMachine\nhold timers"]; }
+  subgraph cluster_o { label="Outputs"; color="#bbbbbb"; node [fillcolor="#eeeeee"];
+    o1 [label="tracking_status"]; o2 [label="sensor_health"]; o3 [label="calibration_state"]; o4 [label="covariance"];
+    o5 [label="gated_odometry"]; o6 [label="gated_gps"]; o7 [label="supervisor_log.jsonl"]; }
+  i1->im; i2->im; ba->bm; li->lm; lo->om; en->om; gp->gm;
+  im->hm; om->hm; im->om [label="Δv"]; om->op; im->cm; cm->hm [label="new mounting angle", style=dashed];
+  om->bm [label="climb", style=dashed]; om->lm [label="climb, height", style=dashed]; om->gm [label="displacement", style=dashed];
+  im->la; bm->la; lm->la; op->la; om->la; gm->la; hm->la;
+  la->cv [label="confidence"]; la->fs [label="trusted?"]; cm->fs [label="shock pending"]; la->ga; fs->ga [label="state"];
+  fs->o1; la->o2; cm->o3; cv->o4; ga->o5; ga->o6; cv->o5 [style=dashed]; fs->o7; 
+}
