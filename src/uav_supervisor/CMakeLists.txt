@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.0.2)
+project(uav_supervisor)
+find_package(catkin REQUIRED COMPONENTS rospy std_msgs sensor_msgs nav_msgs sensor_pkg)
+catkin_python_setup()
+catkin_package(CATKIN_DEPENDS rospy std_msgs sensor_msgs nav_msgs sensor_pkg)
+catkin_install_python(PROGRAMS scripts/supervisor_node.py DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION})
+install(DIRECTORY launch config DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})
