@@ -29,28 +29,66 @@ real run, with a button for each fault.
 
 ## Run it
 
-Needs Ubuntu 20.04 with ROS Noetic. `setup.sh` installs the remaining packages and builds the workspace.
+Works on Ubuntu 22.04 and 20.04. `setup.sh` picks the build by itself:
+
+| Machine | What `setup.sh` does | Needs |
+|---|---|---|
+| Ubuntu 22.04, or any Linux without ROS Noetic | builds a Docker image with ROS Noetic inside | sudo and internet; installs Docker if missing |
+| Ubuntu 20.04 with ROS Noetic | installs missing packages, runs `catkin_make` | ROS Noetic in `/opt/ros/noetic` |
+
+The commands are the same on both:
 
 ```bash
-./setup.sh
+git clone https://github.com/T-Rajeev30/uav-odometry-supervisor.git submission && cd submission
+./setup.sh                                          # once, a few minutes with Docker
 ./run.sh /path/to/supervisor.bag                    # plays the bag, log in /tmp/supervisor_log.jsonl
 ./run.sh /path/to/supervisor.bag /path/to/log.jsonl
 RATE=5 ./run.sh /path/to/supervisor.bag             # faster than real time
 ./run.sh                                            # node only, play the bag yourself
 ```
 
-Without ROS on the machine:
-
-```bash
-docker build -t uav-supervisor .
-docker run --rm -v /path/to/bags:/data uav-supervisor /data/supervisor.bag /data/supervisor_log.jsonl
-```
+`run.sh` stops by itself when the bag ends. Without a bag, stop it with Ctrl-C.
 
 If you play the bag yourself, both `rosbag play --clock` and plain `rosbag play` work. With
 `/use_sim_time` set the node follows `/clock`; otherwise it takes time from the message stamps
-(`time_source` parameter). Restart the node before replaying a bag.
+(`time_source` parameter). Restart the node before replaying a bag. In Docker the node uses the host network and
+`ROS_MASTER_URI`, so ROS1 tools on the same machine or in another host-network container see its topics.
 
-Tests need no ROS: `python3 -m pytest src/uav_supervisor/test`
+To record the outputs on a machine without ROS1, run this in a second terminal:
+
+```bash
+docker run --rm -it --network host -v "$PWD":/out --entrypoint bash uav-supervisor -c \
+  "source devel/setup.bash && rosbag record -O /out/outputs.bag -e '/supervisor/.*'"
+```
+
+Clean and rebuild after changing the code or the parameters:
+
+```bash
+rm -rf build devel src/CMakeLists.txt               # native build
+docker rmi uav-supervisor                           # Docker build
+./setup.sh
+```
+
+### Check that it works
+
+```bash
+python3 -m pip install -r validation/requirements.txt
+python3 -m pytest src/uav_supervisor/test                                             # 32 tests, no ROS needed
+python3 validation/evaluate.py /path/to/supervisor.bag /tmp/supervisor_log.jsonl      # log format and metrics
+```
+
+`evaluate.py` checks every log line against the submission format, then prints the detection delay of each fault, the state
+changes and the errors against ground truth. The expected numbers are in [Results](#results).
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `permission denied` from Docker | the scripts fall back to `sudo docker`; enter your password when asked |
+| `Cannot connect to the Docker daemon` | `sudo systemctl start docker` |
+| Changed a parameter, nothing happened | the Docker image holds a copy: run `./setup.sh` again |
+| State stays INITIALIZING | no input arrives: check that the bag is playing on the same `ROS_MASTER_URI` |
+| Log or timestamps look wrong on a second playback | restart the node before each playback |
 
 ## Topics
 
