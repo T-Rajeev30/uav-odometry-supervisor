@@ -1,0 +1,59 @@
+<launch>
+  <!-- <group ns="BMP390_Barometer_sensor">
+  
+    <node pkg="sensor_pkg" type="baro_data.py" name="baro_node" output="screen">
+    </node>
+ 
+  </group> -->
+
+  <group ns="BMP581_Barometer_sensor">
+  
+    <node pkg="sensor_pkg" type="baro_data.py" name="bmp581_node" output="screen">
+    </node>
+ 
+  </group>
+
+  <!-- <group ns="Micro_M9N_GPS_sensor">
+    <node pkg="sensor_pkg" type="gps_data.py" name="gps_node" output="screen">  
+
+      <param name="port" value="/dev/ttyACM0 " />
+      <param name="baud" value="115200" />
+      <param name="frame_id" value="gps_link" />
+
+    </node>
+  </group> -->
+
+  <group ns="BNO085_IMU_sensor">
+    
+    <node pkg="sensor_pkg" type="imu_data.py" name="imu" output="screen">
+      </node>
+    
+  </group>
+
+  <!-- <group ns="BNO055_IMU_PUBLISHER">
+    <node pkg="sensor_pkg" type="imu_publisher.py" name="imu_damp" output="screen">
+        <param name="port" value="/dev/ttyUSB0" />
+        <param name="baud" value="115200" />
+        <param name="frame_id" value="imu_link" />
+    </node>
+  </group>    -->
+
+  <!-- <group ns="LW20_Distance_sensor">
+    <node pkg="sensor_pkg" type="lw20_data.py" name="lw20_range" output="screen">
+
+       <param name="i2c_bus" value="7" />
+       <param name="i2c_addr" value="0x66" />
+       <param name="frame_id" value="lw20" />
+       <param name="min_range" value="0.04" />
+       <param name="max_range" value="100.0" />
+
+    </node>
+  </group> -->
+  
+  <group ns="PTGL_12X_Distance_sensor">
+    <node pkg="sensor_pkg" type="PTGL_lidar_data.py" name="PTGL_range" output="screen">
+
+    </node>
+  </group>
+
+</launch>
