@@ -1,0 +1,18 @@
+<launch>
+  <arg name="log_path" default="/tmp/supervisor_log.jsonl"/>
+  <arg name="time_source" default="auto"/>
+  <!-- optional: play a bag as well -->
+  <arg name="bag" default=""/>
+  <arg name="rate" default="1"/>
+  <arg name="use_bag" value="$(eval arg('bag') != '')"/>
+
+  <param if="$(arg use_bag)" name="/use_sim_time" value="true"/>
+  <node pkg="uav_supervisor" type="supervisor_node.py" name="uav_supervisor" output="screen" required="true">
+    <rosparam command="load" file="$(find uav_supervisor)/config/supervisor.yaml"/>
+    <param name="log_path" value="$(arg log_path)"/>
+    <param name="time_source" value="$(arg time_source)"/>
+  </node>
+  <!-- the delay lets the subscribers connect before the first message -->
+  <node if="$(arg use_bag)" pkg="rosbag" type="play" name="player" required="true"
+        args="--clock --delay 3 -r $(arg rate) $(arg bag)"/>
+</launch>
