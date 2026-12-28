@@ -1,0 +1,5 @@
+rosbags
+numpy
+matplotlib
+pyyaml
+pytest
