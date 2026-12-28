@@ -6,6 +6,27 @@ It does not estimate odometry and does not command the vehicle.
 
 ![Result on supervisor.bag](docs/timeline.png)
 
+## The problem
+
+The UAV navigates on visual-inertial odometry (VIO) and GPS. When either one fails or drifts, the vehicle no longer knows
+where it is, and the bad data looks like any other message to the nodes that use it. In the recorded flight sensors
+drop out, a compass drifts, GPS fixes land 59 m away, odometry runs away and a shock moves a sensor mount, some of it at the same time.
+
+The supervisor has to answer four questions, continuously and using only data that has already arrived:
+
+1. **Which sensor is wrong?** Test each stream alone, then against the others.
+2. **Can the odometry still be trusted?** Compare local with ENU, with the IMU as referee.
+3. **What should other nodes be told?** One tracking state, a health level per stream, and a covariance.
+4. **When is it safe again?** Only after a period of clean data, so the state does not flicker.
+
+## See it run
+
+![Replay at 507 s: odometry blocked, state LOST](docs/replay.png)
+
+The picture is 507 s into the flight. Local odometry has run away, so it is blocked and the state is LOST.
+For the animated version, download [docs/replay.html](docs/replay.html) and open it in a browser. It replays the log of a
+real run, with a button for each fault.
+
 ## Run it
 
 Needs Ubuntu 20.04 with ROS Noetic. `setup.sh` installs the remaining packages and builds the workspace.
@@ -34,7 +55,8 @@ Tests need no ROS: `python3 -m pytest src/uav_supervisor/test`
 ## Topics
 
 Inputs: `/sensor/imu_1`, `/sensor/imu_2`, `/sensor/baro`, `/sensor/lidar`, `/odometry/local`,
-`/odometry/enu`, `/degraded/fix`. Ground truth is not subscribed; it is read only by `validation/evaluate.py`.
+`/odometry/enu`, `/degraded/fix`. Ground truth is not subscribed. It is used offline only: by `validation/evaluate.py`,
+and as the grey comparison path in the replay.
 
 | Output | Type | Content |
 |---|---|---|
@@ -208,7 +230,7 @@ gave the same 27 state changes, with timings within about 0.1 s:
 | baro | garbage then dropout, 547 s | first sample | 3.1 s |
 
 - 27 state changes in 752 s, none shorter than 2 s.
-- Local and ENU speed differ by at most 0.56 m/s while the gate is open, and by up to 44.5 m/s while it is closed.
+- Local and ENU speed differ by at most 0.56 m/s while odometry is passed on, and by up to 44.5 m/s while it is blocked.
 - Worst forwarded GPS fix was 7.6 m from ground truth, worst rejected one 59.1 m.
 - Position error stays within 3 sigma for the whole flight and within 1 sigma 68 % of the time. The drift
   constant came from this same flight, so this shows consistency, not independent proof.

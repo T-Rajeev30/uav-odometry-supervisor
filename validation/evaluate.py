@@ -3,7 +3,7 @@
 
     evaluate.py supervisor.bag supervisor_log.jsonl
 
-Ground truth is used here and nowhere else in this repository.
+No other script reads ground truth. The replay page only shows it as a comparison path.
 """
 import os
 import sys
